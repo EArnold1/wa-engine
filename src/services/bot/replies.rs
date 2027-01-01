@@ -1,6 +1,10 @@
 use crate::services::{
     bot::payload::{IncomingMessage, InteractiveReply, MessageContent},
-    messaging::whatsapp::WaMsg,
+    menu::{MenuItem, MenuService, format_naira},
+    messaging::{
+        message_types::{Interactive, InteractiveBody, ListAction, Row, Section},
+        whatsapp::WaMsg,
+    },
 };
 
 #[derive(Debug, PartialEq)]
@@ -11,7 +15,7 @@ enum Reply {
 
 /// Marks a message as read and replies to it. Errors are logged so that one
 /// bad message doesn't stop the rest.
-pub(crate) async fn handle_message(wa: &WaMsg, message: &IncomingMessage) {
+pub(crate) async fn handle_message(wa: &WaMsg, menu: &MenuService, message: &IncomingMessage) {
     println!("[message] {}", message.id);
 
     // TODO: skip message IDs already handled, Meta can send an event twice
@@ -20,7 +24,10 @@ pub(crate) async fn handle_message(wa: &WaMsg, message: &IncomingMessage) {
     }
 
     let result = match reply_to(&message.content) {
-        Some(Reply::Menu) => wa.send_list_menu(&message.from).await,
+        Some(Reply::Menu) => {
+            wa.send_interactive(&message.from, menu_list(menu.items()))
+                .await
+        }
         Some(Reply::Text(text)) => wa.send_text(&message.from, &text).await,
         None => return,
     };
@@ -58,6 +65,31 @@ fn reply_to(content: &MessageContent) -> Option<Reply> {
     }
 }
 
+/// Turns dishes into a list message. Meta allows at most 10 rows per message.
+fn menu_list(items: &[MenuItem]) -> Interactive {
+    let rows = items
+        .iter()
+        .map(|item| Row {
+            id: item.id.clone(),
+            title: item.title.clone(),
+            description: Some(format_naira(item.price)),
+        })
+        .collect();
+
+    Interactive::List {
+        body: InteractiveBody {
+            text: "Welcome! What would you like today?".into(),
+        },
+        action: ListAction {
+            button: "View Menu".into(),
+            sections: vec![Section {
+                title: Some("Our Menu".into()),
+                rows,
+            }],
+        },
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -75,6 +107,19 @@ mod tests {
     fn text_gets_the_menu() {
         let reply = reply_for(json!({ "type": "text", "text": { "body": "hi" } }));
         assert_eq!(reply, Some(Reply::Menu));
+    }
+
+    #[test]
+    fn menu_list_shows_every_dish_with_its_price() {
+        let menu = MenuService::new();
+        let list = serde_json::to_value(menu_list(menu.items())).unwrap();
+        let rows = list["action"]["sections"][0]["rows"].as_array().unwrap();
+
+        assert_eq!(rows.len(), menu.items().len());
+        assert_eq!(
+            rows[0],
+            json!({ "id": "rice", "title": "Jollof rice", "description": "₦2,500" })
+        );
     }
 
     #[test]

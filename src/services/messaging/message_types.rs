@@ -1,4 +1,4 @@
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 const MESSAGING_PRODUCT: &str = "whatsapp";
 
@@ -64,58 +64,6 @@ pub enum Interactive {
         body: InteractiveBody,
         action: ListAction,
     },
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-struct Menu {
-    id: String,
-    title: String,
-    price: u16,
-}
-
-impl Interactive {
-    // TODO: this function should accept a menu(menu: Vec<Menu>)
-    pub(crate) fn build_list() -> Interactive {
-        let menu: Vec<Menu> = vec![
-            Menu {
-                id: "rice".into(),
-                title: "Jollof rice".into(),
-                price: 2500,
-            },
-            Menu {
-                id: "chicken".into(),
-                title: "Grilled chicken".into(),
-                price: 3000,
-            },
-            Menu {
-                id: "juice".into(),
-                title: "Orange juice".into(),
-                price: 1000,
-            },
-        ];
-
-        let rows = menu
-            .into_iter()
-            .map(|p| Row {
-                description: Some(format!("{}", p.price)), // TODO: use currency formatter
-                id: p.id,
-                title: p.title,
-            })
-            .collect::<Vec<Row>>();
-
-        Interactive::List {
-            body: InteractiveBody {
-                text: "Welcome! What would you like today?".into(),
-            },
-            action: ListAction {
-                button: "View Menu".into(),
-                sections: vec![Section {
-                    title: Some("Our Menu".into()), // category(max 20 characters)
-                    rows,
-                }],
-            },
-        }
-    }
 }
 
 #[derive(Debug, Serialize)]

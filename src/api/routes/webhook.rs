@@ -7,6 +7,7 @@ use crate::{
     config::Env,
     services::{
         bot::{parser::handle_payload, payload::WebhookPayload},
+        menu::MenuService,
         messaging::whatsapp::WaMsg,
     },
 };
@@ -39,6 +40,7 @@ pub(crate) async fn receive(
     body: web::Bytes,
     env: web::Data<Env>,
     wa: web::Data<WaMsg>,
+    menu: web::Data<MenuService>,
 ) -> impl Responder {
     let signature = req
         .headers()
@@ -53,7 +55,7 @@ pub(crate) async fn receive(
     match serde_json::from_slice::<WebhookPayload>(&body) {
         // Reply first: Meta retries slow webhooks.
         Ok(payload) => {
-            rt::spawn(async move { handle_payload(&wa, payload).await });
+            rt::spawn(async move { handle_payload(&wa, &menu, payload).await });
         }
         Err(error) => eprintln!("Webhook failed: {error}"),
     }

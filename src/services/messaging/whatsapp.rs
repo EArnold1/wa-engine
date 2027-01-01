@@ -9,7 +9,7 @@ use crate::{
     },
 };
 
-// TODO: send menu, send template
+// TODO: send template
 
 pub struct WaMsg {
     api: API,
@@ -62,18 +62,13 @@ impl WaMsg {
             .await
     }
 
-    // pub(crate) async fn send_interactive(
-    //     &self,
-    //     to: &str,
-    //     interactive: Interactive,
-    // ) -> Result<SendResponse> {
-    //     self.send(&InteractiveMsg::new(to, interactive)).await
-    // }
-
-    // TODO: Remove and use send_interactive
-    pub(crate) async fn send_list_menu(&self, to: &str) -> Result<SendResponse> {
-        self.send(&InteractiveMsg::new(to, Interactive::build_list()))
-            .await
+    /// Sends an interactive message.
+    pub(crate) async fn send_interactive(
+        &self,
+        to: &str,
+        interactive: Interactive,
+    ) -> Result<SendResponse> {
+        self.send(&InteractiveMsg::new(to, interactive)).await
     }
 }
 

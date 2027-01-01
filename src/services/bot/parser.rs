@@ -1,10 +1,11 @@
 use crate::services::{
     bot::{payload::WebhookPayload, replies::handle_message},
+    menu::MenuService,
     messaging::whatsapp::WaMsg,
 };
 
 /// Handles every message and status update in a webhook payload.
-pub(crate) async fn handle_payload(wa: &WaMsg, payload: WebhookPayload) {
+pub(crate) async fn handle_payload(wa: &WaMsg, menu: &MenuService, payload: WebhookPayload) {
     let changes = payload
         .entry
         .into_iter()
@@ -19,7 +20,7 @@ pub(crate) async fn handle_payload(wa: &WaMsg, payload: WebhookPayload) {
         }
 
         for message in &change.value.messages {
-            handle_message(wa, message).await;
+            handle_message(wa, menu, message).await;
         }
     }
 }

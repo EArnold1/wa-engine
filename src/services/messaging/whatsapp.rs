@@ -11,7 +11,7 @@ use crate::{
 
 // TODO: send menu, send template
 
-pub(crate) struct WaMsg {
+pub struct WaMsg {
     api: API,
     messages_url: String,
 }
@@ -39,7 +39,7 @@ pub struct MarkReadResponse {
 }
 
 impl WaMsg {
-    pub(crate) fn init() -> Self {
+    pub fn init() -> Self {
         Self {
             api: API::new(),
             messages_url: format!("{}/messages", Env::init().wa_phone_id),

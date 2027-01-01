@@ -1,7 +1,7 @@
 use std::env;
 
 use actix_web::{App, HttpResponse, HttpServer, web};
-use engine::api::routes;
+use engine::{api::routes, services::messaging::whatsapp::WaMsg};
 
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
@@ -9,8 +9,11 @@ async fn main() -> std::io::Result<()> {
 
     let port = env::var("PORT").expect("PORT env should be present");
 
-    HttpServer::new(|| {
+    let wa = web::Data::new(WaMsg::init());
+
+    HttpServer::new(move || {
         App::new()
+            .app_data(wa.clone())
             .route("/", web::get().to(HttpResponse::Ok))
             .configure(routes::configure)
     })

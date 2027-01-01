@@ -39,10 +39,10 @@ pub struct MarkReadResponse {
 }
 
 impl WaMsg {
-    pub fn init() -> Self {
+    pub fn new(env: &Env) -> Self {
         Self {
-            api: API::new(),
-            messages_url: format!("{}/messages", Env::init().wa_phone_id),
+            api: API::new(&env.wa_token),
+            messages_url: format!("{}/messages", env.wa_phone_id),
         }
     }
 

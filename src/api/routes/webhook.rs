@@ -1,13 +1,14 @@
-use std::env;
-
 use actix_web::{HttpRequest, HttpResponse, Responder, get, post, rt, web};
 use hmac::{Hmac, KeyInit, Mac};
 use serde::Deserialize;
 use sha2::Sha256;
 
-use crate::services::{
-    bot::{parser::handle_payload, payload::WebhookPayload},
-    messaging::whatsapp::WaMsg,
+use crate::{
+    config::Env,
+    services::{
+        bot::{parser::handle_payload, payload::WebhookPayload},
+        messaging::whatsapp::WaMsg,
+    },
 };
 
 /// Query params Meta sends when verifying the webhook URL.
@@ -23,11 +24,8 @@ pub(crate) struct VerifyQuery {
 
 /// Meta calls this once, when you save the webhook URL in the dashboard.
 #[get("/webhook")]
-pub(crate) async fn verify(query: web::Query<VerifyQuery>) -> impl Responder {
-    if query.mode == "subscribe"
-        && query.verify_token
-            == env::var("WA_VERIFY_TOKEN").expect("VERIFY_TOKEN should be present")
-    {
+pub(crate) async fn verify(query: web::Query<VerifyQuery>, env: web::Data<Env>) -> impl Responder {
+    if query.mode == "subscribe" && query.verify_token == env.wa_verify_token {
         HttpResponse::Ok().body(query.challenge.clone())
     } else {
         HttpResponse::Forbidden().finish()
@@ -39,17 +37,16 @@ pub(crate) async fn verify(query: web::Query<VerifyQuery>) -> impl Responder {
 pub(crate) async fn receive(
     req: HttpRequest,
     body: web::Bytes,
+    env: web::Data<Env>,
     wa: web::Data<WaMsg>,
 ) -> impl Responder {
-    let app_secret = env::var("WA_APP_SECRET").expect("APP_SECRET should be present");
-
     let signature = req
         .headers()
         .get("X-Hub-Signature-256")
         .and_then(|value| value.to_str().ok())
         .unwrap_or_default();
 
-    if !is_from_meta(&body, signature, &app_secret) {
+    if !is_from_meta(&body, signature, &env.wa_app_secret) {
         return HttpResponse::Unauthorized().finish();
     }
 

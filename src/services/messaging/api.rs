@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use crate::config::{BASE_URL, Env};
+use crate::config::BASE_URL;
 use reqwest::{
     Result,
     header::{AUTHORIZATION, HeaderMap, HeaderValue},
@@ -13,7 +13,7 @@ pub(crate) struct API {
 }
 
 impl API {
-    pub(crate) fn new() -> Self {
+    pub(crate) fn new(token: &str) -> Self {
         let client = reqwest::Client::builder()
             .timeout(Duration::from_secs(30))
             .build()
@@ -22,7 +22,9 @@ impl API {
 
         headers.insert(
             AUTHORIZATION,
-            format!("Bearer {}", Env::init().wa_token).parse().unwrap(),
+            format!("Bearer {token}")
+                .parse()
+                .expect("WA_TOKEN should be a valid header value"),
         );
         Self { client, headers }
     }

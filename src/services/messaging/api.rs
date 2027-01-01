@@ -1,8 +1,10 @@
 use std::time::Duration;
 
 use crate::config::{BASE_URL, Env};
-use axum::http::{HeaderMap, HeaderValue};
-use reqwest::{Result, header::AUTHORIZATION};
+use reqwest::{
+    Result,
+    header::{AUTHORIZATION, HeaderMap, HeaderValue},
+};
 use serde::{Serialize, de::DeserializeOwned};
 
 pub(crate) struct API {

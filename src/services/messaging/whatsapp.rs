@@ -5,7 +5,7 @@ use crate::{
     config::Env,
     services::messaging::{
         api::API,
-        message_types::{MarkRead, Text},
+        message_types::{Interactive, InteractiveMsg, MarkRead, Text},
     },
 };
 
@@ -59,6 +59,20 @@ impl WaMsg {
     pub(crate) async fn mark_as_read(&self, message_id: &str) -> Result<MarkReadResponse> {
         self.api
             .post(&self.messages_url, &MarkRead::new(message_id))
+            .await
+    }
+
+    // pub(crate) async fn send_interactive(
+    //     &self,
+    //     to: &str,
+    //     interactive: Interactive,
+    // ) -> Result<SendResponse> {
+    //     self.send(&InteractiveMsg::new(to, interactive)).await
+    // }
+
+    // TODO: Remove and use send_interactive
+    pub(crate) async fn send_list_menu(&self, to: &str) -> Result<SendResponse> {
+        self.send(&InteractiveMsg::new(to, Interactive::build_list()))
             .await
     }
 }

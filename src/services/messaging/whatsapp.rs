@@ -1,81 +1,82 @@
-// send text
-//
-// send menu
-//
-// send template
-//
-// mark as read
-//
-//
-
-use std::env;
-
 use reqwest::Result;
 use serde::{Deserialize, Serialize};
 
-use crate::services::messaging::{
-    api::API,
-    message_types::{Text, TextBody},
+use crate::{
+    config::Env,
+    services::messaging::{
+        api::API,
+        message_types::{MarkRead, Text},
+    },
 };
 
-const MESSAGING_PRODUCT: &str = "whatsapp";
+// TODO: send menu, send template
 
-struct WaMsg {
+pub(crate) struct WaMsg {
     api: API,
+    messages_url: String,
 }
 
-// enum OutgoingMsg {
-//     Text {
-//         body: String,
-//         preview_url: Option<bool>,
-//     },
-// }
-
-// struct Message {
-//     messaging_product: String,
-//     to: String,
-// }
-//
-
-#[derive(Debug, Serialize, Deserialize)]
-struct Ids {
+#[derive(Debug, Deserialize)]
+struct MessageId {
     id: String,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
-struct TextOutput {
-    messages: Vec<Ids>,
+#[derive(Debug, Deserialize)]
+pub(crate) struct SendResponse {
+    messages: Vec<MessageId>,
+}
+
+impl SendResponse {
+    /// ID of the sent message, used to match delivery and read webhooks.
+    pub(crate) fn message_id(&self) -> Option<&str> {
+        self.messages.first().map(|message| message.id.as_str())
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct MarkReadResponse {
+    pub(crate) success: bool,
 }
 
 impl WaMsg {
-    fn init() -> Self {
-        let api = API::new();
-
-        Self { api }
+    pub(crate) fn init() -> Self {
+        Self {
+            api: API::new(),
+            messages_url: format!("{}/messages", Env::init().wa_phone_id),
+        }
     }
 
-    async fn send_text(&self, to: &str, body: String) -> Result<()> {
-        let url = format!(
-            "{}/messages",
-            env::var("WA_PHONE_ID").expect("WA_PHONE_ID should be present")
-        );
+    /// Send any message and return its ID. Success means accepted, not delivered.
+    async fn send<B: Serialize>(&self, message: &B) -> Result<SendResponse> {
+        self.api.post(&self.messages_url, message).await
+    }
 
-        let data = &self
-            .api
-            .post::<TextOutput, Text>(
-                &url,
-                &Text {
-                    to: to.to_string(),
-                    messaging_product: MESSAGING_PRODUCT.to_string(),
-                    text: TextBody {
-                        body,
-                        preview_url: None,
-                    },
-                    c_type: "text".to_string(),
-                },
-            )
-            .await?;
+    /// Only works within 24 hours of the user's last message.
+    pub(crate) async fn send_text(&self, to: &str, body: &str) -> Result<SendResponse> {
+        self.send(&Text::new(to, body)).await
+    }
 
-        Ok(())
+    pub(crate) async fn mark_as_read(&self, message_id: &str) -> Result<MarkReadResponse> {
+        self.api
+            .post(&self.messages_url, &MarkRead::new(message_id))
+            .await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn reads_message_id_from_send_response() {
+        let response: SendResponse = serde_json::from_value(json!({
+            "messaging_product": "whatsapp",
+            "contacts": [{ "input": "15551234567", "wa_id": "15551234567" }],
+            "messages": [{ "id": "wamid.abc" }]
+        }))
+        .unwrap();
+
+        assert_eq!(response.message_id(), Some("wamid.abc"));
     }
 }

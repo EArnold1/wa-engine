@@ -1,3 +1,3 @@
 mod api;
 mod message_types;
-mod whatsapp;
+pub(crate) mod whatsapp;
